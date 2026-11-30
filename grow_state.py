@@ -1,21 +1,23 @@
-"""Four views of one grown state (paper 1, Sec. 6).
+"""Six views of one grown state (paper 1, Sec. 6).
 
 (a) PDF over the volume of the polar angle theta between B and the mean field Bbar (per degree),
 (b) PDFs of the increments B_i(x + l e_j) - B_i(x) at three separations l (all i, j together), each divided by its rms,
 (c) the surfaces B . Bbar = 0 (deflection of 90 degrees) in the periodic box,
 (d) the direction of B on the unit sphere along the x-line through the point of largest deflection; the mean field
     points to the top.  The line is evaluated from the Fourier series (no grid interpolation).
+(e) |grad B| in the coordinate plane through the point of largest |grad B| that best contains the direction of fastest
+    variation of B there, (f) B and |B| along that direction (as panels (b), (c) of cold_sheet.pdf, cold_figures.py).
 
     python grow_state.py --state ../data/grown_local/polish_isoS1_deep_N192.npz --out ../figures/paper1
 """
 import argparse, os
 import numpy as np, matplotlib
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+import matplotlib.pyplot as plt, matplotlib.colors
 from skimage import measure
 
 p = argparse.ArgumentParser(); p.add_argument("--state", required=True); p.add_argument("--out", default=".")
-p.add_argument("--name", default="grow_state"); p.add_argument("--M", type=int, default=4096, help="points on the line in (d)"); a = p.parse_args()
+p.add_argument("--name", default="grow_state"); p.add_argument("--half", type=float, default=0.6, help="half-length of the line in (f)"); p.add_argument("--M", type=int, default=4096, help="points on the line in (d)"); a = p.parse_args()
 ink, ink2, grid_c, blue, red = "#0b0b0b", "#52514e", "#e6e5e1", "#2a78d6", "#e34948"
 plt.rcParams.update({"font.size": 9, "mathtext.fontset": "cm", "axes.labelcolor": ink, "xtick.color": ink2, "ytick.color": ink2,
                      "axes.edgecolor": ink2, "axes.linewidth": 0.6})
@@ -28,7 +30,7 @@ amp = np.sqrt(((B - Bbar[:, None, None, None])**2).sum(0))/nb
 print(f"N = {N}: |Bbar| = {nb:.4f}, dB_rms/|Bbar| = {np.sqrt((amp**2).mean()):.3f}, max theta = {theta.max():.2f} deg, "
       f"reversed volume = {100*(Bpar < 0).mean():.1f}%, max||B|-1| = {np.abs(mB - 1).max():.1e}, amp range {amp.min():.2f}-{amp.max():.2f}")
 
-fig = plt.figure(figsize=(7.2, 6.6), constrained_layout=True); gs = fig.add_gridspec(2, 2, height_ratios=[0.72, 1])
+fig = plt.figure(figsize=(7.2, 9.6), constrained_layout=True); gs = fig.add_gridspec(3, 2, height_ratios=[0.72, 1, 0.8])
 ax = fig.add_subplot(gs[0, 0]); th = np.linspace(0, 180, 91); pdf, _ = np.histogram(theta.ravel(), bins=th, density=True); tc = 0.5*(th[1:] + th[:-1])
 ax.semilogy(tc, pdf, color=blue, lw=1.6, label="state"); ax.semilogy(tc, np.sin(np.radians(tc))*np.pi/360, color=ink2, lw=0.8, ls="--", label="uniform on the sphere")
 ax.set_xlabel(r"$\theta$ (deg)"); ax.set_ylabel("PDF (per degree)"); ax.set_xlim(0, 180); ax.set_xticks([0, 45, 90, 135, 180]); ax.set_ylim(pdf[pdf > 0].min()*0.5, pdf.max()*2)
@@ -72,5 +74,24 @@ for sel, kw in ((~fc, dict(color=blue, lw=0.8, alpha=0.3)), (fc, dict(color=blue
 ax.plot([0], [0], [1], "o", color=ink, ms=4); ax.text(0, 0, 1.13, r"$\overline{\mathbf{B}}$", color=ink, ha="center", va="bottom")
 ax.plot([0], [0], [-1], "o", color=red, ms=4, alpha=1.0 if view[2] < 0 else 0.35); ax.text(0, 0, -1.13, r"$-\overline{\mathbf{B}}$", color=red, ha="center", va="top")
 ax.set_xlim(-0.72, 0.72); ax.set_ylim(-0.72, 0.72); ax.set_zlim(-0.72, 0.72); ax.set_box_aspect((1, 1, 1)); ax.view_init(elev=10, azim=az + 35); ax.set_axis_off(); letter(ax, "(d)")
+
+# ---- (e), (f): the sharpest gradient, as in cold_figures.py ----
+k1 = np.fft.fftfreq(N)*N; kr = np.fft.rfftfreq(N)*N; kvec = [k1[:, None, None], k1[None, :, None], kr[None, None, :]]; Bh = np.fft.rfftn(B, axes=(1, 2, 3))
+G = np.stack([[np.fft.irfftn(1j*kvec[j]*Bh[i], s=(N, N, N), axes=(0, 1, 2)) for j in range(3)] for i in range(3)])      # G[i,j] = d_j B_i
+gn = np.sqrt((G**2).sum((0, 1))); g0 = np.unravel_index(gn.argmax(), gn.shape); x0 = np.array(g0)*h
+nhat = np.linalg.svd(G[(slice(None), slice(None)) + g0])[2][0]; c = int(np.argmin(np.abs(nhat))); u_, v_ = [j for j in range(3) if j != c]
+print(f"(e) max|grad B| = {gn.max():.2f} at x = {np.round(x0, 3)}, direction of fastest variation = {np.round(nhat, 3)}, plane normal to axis {c}")
+sc = np.linspace(-a.half, a.half, 481); X = x0[:, None] + nhat[:, None]*sc; w = np.where((kr == 0) | (kr == N/2), 1.0, 2.0)
+E = [np.exp(1j*np.outer(k1, X[0])), np.exp(1j*np.outer(k1, X[1])), np.exp(1j*np.outer(kr, X[2]))*w[:, None]]
+lcut = np.stack([np.real(np.einsum("xyp,xp,yp->p", np.tensordot(Bh[i], E[2], 1), E[0], E[1]))/N**3 for i in range(3)])
+ax = fig.add_subplot(gs[2, 0]); sl = [slice(None)]*3; sl[c] = g0[c]; seq = matplotlib.colors.LinearSegmentedColormap.from_list("seq", ["#f0efec", "#9ec1ee", "#2a78d6", "#0d366b", "#06162e"])
+im = ax.imshow(np.roll(gn[tuple(sl)], (N//2 - g0[u_], N//2 - g0[v_]), axis=(0, 1)).T, origin="lower", extent=[-np.pi, np.pi, -np.pi, np.pi], cmap=seq, vmin=0, vmax=gn.max(), interpolation="nearest")
+seg = np.array([nhat*sc[0], nhat*sc[-1]]); ax.plot(seg[:, u_], seg[:, v_], color=red, lw=1.3); ax.set_xlim(-np.pi, np.pi); ax.set_ylim(-np.pi, np.pi)
+ax.set_xlabel(f"${'xyz'[u_]}-{'xyz'[u_]}_0$"); ax.set_ylabel(f"${'xyz'[v_]}-{'xyz'[v_]}_0$"); cb = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.03); cb.set_label(r"$|\nabla\mathbf{B}|$"); cb.outline.set_visible(False); letter(ax, "(e)")
+ax = fig.add_subplot(gs[2, 1])
+for i, col_ in enumerate([blue, red, "#3f8f5f"]): ax.plot(sc, lcut[i], color=col_, lw=1.5, label=f"$B_{'xyz'[i]}$")
+ax.plot(sc, np.sqrt((lcut**2).sum(0)), color=ink, lw=1.0, ls="--", label=r"$|\mathbf{B}|$")
+for j in np.arange(-int(a.half/h), int(a.half/h) + 1): ax.axvline(j*h, color=grid_c, lw=0.5, zorder=0)
+ax.set_xlim(sc[0], sc[-1]); ax.set_xlabel("distance along the line"); ax.legend(frameon=False, fontsize=8, ncol=4, loc="lower right", bbox_to_anchor=(1.02, 0.98), handlelength=1.3, columnspacing=1.0); letter(ax, "(f)")
 os.makedirs(a.out, exist_ok=True)
 fig.savefig(os.path.join(a.out, a.name + ".pdf"), dpi=300); fig.savefig(os.path.join(a.out, a.name + ".png"), dpi=170); print("saved", a.name, "in", a.out)

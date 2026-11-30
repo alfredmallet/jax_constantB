@@ -1,6 +1,6 @@
 """Growth paths of the same seed with step weights s = 0, 1, 2 (paper 1, Sec. 6).
 
-(a) fluctuation amplitude dB_rms/|Bbar| = sqrt(1 - |Bbar|^2)/|Bbar| against the path label eps,
+(a) fluctuation amplitude A = dB_rms/|Bbar| = sqrt(1 - |Bbar|^2)/|Bbar| against the path label eps,
 (b) max|grad B| on the growth grid against that amplitude.
 Reads the growth tables written by grow.py (one row per accepted step), all on a fixed 64^3 grid.  s = 0, 1, 2 are
 grown to eps = 13.01; s = 2 is continued to eps = 125.57.  Filled markers: the four states polished to high resolution.
@@ -41,8 +41,8 @@ for s, segs in paths.items():
         i = np.argmin(np.abs(E - ep)); assert abs(E[i] - ep) < 0.05, (s, ep, E[i])
         ax.plot(E[i], A[i], "o", color=col[s], ms=5, mec="white", mew=0.8, zorder=4); bx.plot(A[i], G[i], "o", color=col[s], ms=5, mec="white", mew=0.8, zorder=4)
         print(f"s={s} eps={E[i]:.2f}: dB/B = {A[i]:.3f}, |Bbar| = {1/np.sqrt(1 + A[i]**2):.3f}, maxgrad (growth grid) = {G[i]:.2f}")
-ax.set_xlabel(r"$\epsilon$"); ax.set_ylabel(r"$\delta B_{\mathrm{rms}}/|\overline{\mathbf{B}}|$"); ax.set_xlim(0.3, 200); ax.set_ylim(0.08, 8)
-bx.set_xlabel(r"$\delta B_{\mathrm{rms}}/|\overline{\mathbf{B}}|$"); bx.set_ylabel(r"$\max|\nabla\mathbf{B}|$"); bx.set_xlim(0.08, 8); bx.set_ylim(0.6, 50)
+ax.set_xlabel(r"$\epsilon$"); ax.set_ylabel("$A$"); ax.set_xlim(0.3, 200); ax.set_ylim(0.08, 8)
+bx.set_xlabel("$A$"); bx.set_ylabel(r"$\max|\nabla\mathbf{B}|$"); bx.set_xlim(0.08, 8); bx.set_ylim(0.6, 50)
 for x, let in ((ax, "(a)"), (bx, "(b)")):
     x.set_title(let, loc="left", color=ink, fontsize=9.5); x.grid(True, color=grid_c, lw=0.6)
     for axis in (x.xaxis, x.yaxis): axis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:g}"))
