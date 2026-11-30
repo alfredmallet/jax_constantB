@@ -58,10 +58,11 @@ cut /= np.sqrt((cut**2).sum(0))
 e1 = np.cross(bh, [1.0, 0, 0]); e1 /= np.linalg.norm(e1); e2 = np.cross(bh, e1); R = np.stack([e1, e2, bh]); P = R@cut   # mean field -> +z
 tcut = np.degrees(np.arccos(np.clip(P[2], -1, 1))); az = np.degrees(np.arctan2(P[1], P[0])[tcut.argmax()])        # face the deepest point of the line
 print(f"(d) x-line through y = {y0:.3f}, z = {z0:.3f}: theta from {tcut.min():.1f} to {tcut.max():.1f} deg")
-ax = fig.add_subplot(gs[1, 1], projection="3d"); view = np.array([np.cos(np.radians(10))*np.cos(np.radians(az + 35)), np.cos(np.radians(10))*np.sin(np.radians(az + 35)), np.sin(np.radians(10))])
+ax = fig.add_subplot(gs[1, 1], projection="3d", proj_type="ortho"); view = np.array([np.cos(np.radians(10))*np.cos(np.radians(az + 35)), np.cos(np.radians(10))*np.sin(np.radians(az + 35)), np.sin(np.radians(10))])
 u = np.linspace(0, 2*np.pi, 181)
 for lat in np.radians([-60, -30, 0, 30, 60]): ax.plot(np.cos(lat)*np.cos(u), np.cos(lat)*np.sin(u), np.sin(lat) + 0*u, color=grid_c, lw=0.6)
 for lon in np.radians(np.arange(0, 180, 30)): ax.plot(np.cos(lon)*np.sin(u), np.sin(lon)*np.sin(u), np.cos(u), color=grid_c, lw=0.6)
+w1 = np.cross(view, [0, 0, 1.0]); w1 /= np.linalg.norm(w1); w2 = np.cross(view, w1); ax.plot(*(np.outer(w1, np.cos(u)) + np.outer(w2, np.sin(u))), color=ink2, lw=0.6)   # outline
 front = (view@P) > 0; Pc = np.concatenate([P, P[:, :1]], 1); fc = np.concatenate([front, front[:1]])
 for sel, kw in ((~fc, dict(color=blue, lw=0.8, alpha=0.3)), (fc, dict(color=blue, lw=1.3))):                 # far side faint
     Q = np.where(sel[None, :], Pc, np.nan); ax.plot(Q[0], Q[1], Q[2], **kw)

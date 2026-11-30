@@ -30,7 +30,8 @@ for (s, eps), rows in sorted(runs.items()):
 Ns = np.array(sorted(allN)); g0 = max(r[0]["maxgrad"] for r in runs.values())
 ax.loglog(Ns, g0*Ns/Ns[0], color=ink2, lw=0.8, ls=":"); ax.annotate(r"$\propto N$", (Ns[1], g0*Ns[1]/Ns[0]), textcoords="offset points", xytext=(-3, 5), ha="right", color=ink2)
 ax.set_ylabel(r"$\max|\nabla\mathbf{B}|$"); bx.set_ylabel(r"$\max|q-\mathsf{T}q|$")
-ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:g}")); ax.yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+lo, hi = ax.get_ylim(); tk = [t for t in (1, 2, 5, 7, 10, 15, 20, 30, 50, 70, 100, 150, 200, 300, 500) if lo <= t <= hi]
+ax.set_yticks(tk); ax.set_yticklabels([str(t) for t in tk]); ax.yaxis.set_minor_locator(matplotlib.ticker.NullLocator())
 for x, let in ((ax, "(a)"), (bx, "(b)")):
     x.set_xlabel("$N$"); x.set_xticks(Ns); x.set_xticklabels([str(n) for n in Ns]); x.xaxis.set_minor_locator(matplotlib.ticker.NullLocator())
     x.set_title(let, loc="left", color=ink, fontsize=9.5); x.grid(True, color=grid_c, lw=0.6)
