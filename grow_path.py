@@ -2,9 +2,8 @@
 
 (a) fluctuation amplitude dB_rms/|Bbar| = sqrt(1 - |Bbar|^2)/|Bbar| against the path label eps,
 (b) max|grad B| on the growth grid against that amplitude.
-Reads the growth tables written by grow.py (one row per accepted step).  s = 0, 1, 2 share the fixed-64^3 run to
-eps = 13.01; s = 1 continues on 64^3 to 23.01 and then on 96^3 to 48.05, s = 2 continues on 64^3 to 125.57.
-Filled markers: the five states that are polished to high resolution.
+Reads the growth tables written by grow.py (one row per accepted step), all on a fixed 64^3 grid.  s = 0, 1, 2 are
+grown to eps = 13.01; s = 2 is continued to eps = 125.57.  Filled markers: the four states polished to high resolution.
 
     python grow_path.py --kout ../kernel_outputs --out ../figures/paper1
 """
@@ -27,9 +26,9 @@ def table(f, lo=0.0, hi=np.inf):
 
 # s -> list of (table, eps range, line style); the first entry of each is the common 64^3 run
 paths = {0: [("iso64-out/isoS0.csv", 0, 13.02, "-")],
-         1: [("iso64-out/isoS1.csv", 0, 13.02, "-"), ("walls1-out/isoS1.csv", 13.02, 23.02, "-"), ("regrow96b-out/regrow96.csv", 23.02, 48.06, "--")],
+         1: [("iso64-out/isoS1.csv", 0, 13.02, "-")],
          2: [("iso64-out/isoS2.csv", 0, 13.02, "-"), ("walls2l4-out/isoS2.csv", 13.02, 125.6, "-")]}
-polished = {0: [13.01], 1: [13.01, 48.05], 2: [13.01, 125.57]}
+polished = {0: [13.01], 1: [13.01], 2: [13.01, 125.57]}
 
 fig, (ax, bx) = plt.subplots(1, 2, figsize=(7.2, 3.0), constrained_layout=True)
 for s, segs in paths.items():

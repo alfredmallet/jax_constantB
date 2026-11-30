@@ -1,7 +1,7 @@
 """Four views of one grown state (paper 1, Sec. 6).
 
 (a) PDF over the volume of the polar angle theta between B and the mean field Bbar (per degree),
-(b) PDF over the volume of |B - Bbar|/|Bbar|,
+(b) PDFs of the increments B_i(x + l e_j) - B_i(x) at three separations l (all i, j together), each divided by its rms,
 (c) the surfaces B . Bbar = 0 (deflection of 90 degrees) in the periodic box,
 (d) the direction of B on the unit sphere along the x-line through the point of largest deflection; the mean field
     points to the top.  The line is evaluated from the Fourier series (no grid interpolation).
@@ -34,9 +34,12 @@ ax.semilogy(tc, pdf, color=blue, lw=1.6, label="state"); ax.semilogy(tc, np.sin(
 ax.set_xlabel(r"$\theta$ (deg)"); ax.set_ylabel("PDF (per degree)"); ax.set_xlim(0, 180); ax.set_xticks([0, 45, 90, 135, 180]); ax.set_ylim(pdf[pdf > 0].min()*0.5, pdf.max()*2)
 ax.legend(frameon=False, fontsize=8, loc="lower center"); ax.grid(True, color=grid_c, lw=0.6); letter(ax, "(a)")
 
-ax = fig.add_subplot(gs[0, 1]); pdf, e = np.histogram(amp.ravel(), bins=90, density=True)
-ax.semilogy(0.5*(e[1:] + e[:-1]), pdf, color=blue, lw=1.6); ax.set_ylim(pdf[pdf > 0].min()*0.5, pdf.max()*2)
-ax.set_xlabel(r"$|\mathbf{B}-\overline{\mathbf{B}}|/|\overline{\mathbf{B}}|$"); ax.set_ylabel("PDF"); ax.grid(True, color=grid_c, lw=0.6); letter(ax, "(b)")
+ax = fig.add_subplot(gs[0, 1]); xb = np.linspace(-8, 8, 81); xc = 0.5*(xb[1:] + xb[:-1])       # increments of the components of B, all components and directions together
+for r, c_ in zip((N//64, N//16, N//4), ("#9ec1ee", blue, "#0d366b")):
+    d = np.concatenate([(np.roll(B, -r, axis=ax_) - B).ravel() for ax_ in (1, 2, 3)]); sig = d.std(); pdf, _ = np.histogram(d/sig, bins=xb, density=True)
+    ax.semilogy(xc[pdf > 0], pdf[pdf > 0], color=c_, lw=1.5, label=rf"$\ell={r*h:.2f}$"); print(f"(b) lag {r} points = {r*h:.3f}: rms increment {sig:.3f}, flatness {np.mean(d**4)/sig**4:.2f}")
+ax.semilogy(xc, np.exp(-xc**2/2)/np.sqrt(2*np.pi), color=ink2, lw=0.8, ls="--", label="Gaussian")
+ax.set_xlabel(r"$\delta_\ell B_i/\sigma_\ell$"); ax.set_ylabel("PDF"); ax.set_xlim(-8, 8); ax.set_ylim(1e-6, 2); ax.legend(frameon=False, fontsize=8, loc="upper right"); ax.grid(True, color=grid_c, lw=0.6); letter(ax, "(b)")
 
 ax = fig.add_subplot(gs[1, 0], projection="3d")
 verts, faces, _, _ = measure.marching_cubes(np.pad(Bpar, ((0, 1),)*3, mode="wrap"), level=0.0, spacing=(h,)*3)
