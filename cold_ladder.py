@@ -27,8 +27,9 @@ def noise(shape, kmax, key, rms):
 def measure(S, B):
     g = float(np.sqrt(sum(np.asarray(S.dif(B[i], j))**2 for i in range(3) for j in range(3)).max()))
     mB = np.sqrt((B**2).sum(0)); tr, tm = S.tail_norm(B)
-    return dict(maxgrad=g, tail_rms=float(tr), tail_max=float(tm), max_dev=float(np.abs(mB - 1).max()),
-                min_B=float(mB.min()), Bbar=float(np.linalg.norm(B.mean(axis=(1, 2, 3)))))
+    Bbar = B.mean(axis=(1, 2, 3)); cth = np.tensordot(Bbar/np.linalg.norm(Bbar), B, 1)/mB      # cos(angle from the mean field)
+    return dict(maxgrad=g, tail_rms=float(tr), tail_max=float(tm), max_dev=float(np.abs(mB - 1).max()), min_B=float(mB.min()),
+                Bbar=float(np.linalg.norm(Bbar)), theta_max=float(np.degrees(np.arccos(np.clip(cth.min(), -1, 1)))), f_rev=float((cth < 0).mean()))
 
 
 _solvers = {}
@@ -43,8 +44,9 @@ def gpu_peak_gb():
     except Exception: return None
 
 
-def ladder(rungs, rms, key, smooth=0.0, mean=0.8, kmax=8.0, sweeps=12, save=None, quiet=False, on_rung=None):
-    """Cold start on rungs[0]^3, then re-converge upward.  Returns one row of diagnostics per rung.
+def ladder(rungs, rms, key, smooth=0.0, mean=0.8, kmax=8.0, sweeps=12, save=None, quiet=False, on_rung=None, init=None):
+    """Cold start on rungs[0]^3 (or start from the field `init`, given on that grid), then re-converge upward.
+    Returns one row of diagnostics per rung.
     With `save`, a rung whose file already exists is loaded instead of recomputed (resume after a failed or added rung)."""
     rows = []
     for n, N in enumerate(rungs):
@@ -55,7 +57,8 @@ def ladder(rungs, rms, key, smooth=0.0, mean=0.8, kmax=8.0, sweeps=12, save=None
             continue
         shape = (N, N, N); S = solver(N, smooth); t0 = time.time()
         if n == 0:
-            B = np.zeros((3,) + shape); B[2] = mean; B = np.asarray(S.project(B + noise(shape, kmax, key, rms)))
+            if init is None: B = np.zeros((3,) + shape); B[2] = mean; B = np.asarray(S.project(B + noise(shape, kmax, key, rms)))
+            else: B = np.asarray(S.project(init))
             mB = np.sqrt((B**2).sum(0)); init = dict(min_B0=float(mB.min()), max_B0=float(mB.max()), rev0=float((B[2] < 0).mean()))
         else:
             B = np.asarray(S.project(np.stack([np.asarray(zero_pad(B[i], shape)) for i in range(3)])))
