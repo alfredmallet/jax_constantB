@@ -5,14 +5,19 @@
 Reads the growth tables written by grow.py (one row per accepted step), all on a fixed 64^3 grid.  s = 0, 1, 2 are
 grown to eps = 13.01; s = 2 is continued to eps = 125.57.  Filled markers: the four states polished to high resolution.
 
-    python grow_path.py --kout ../kernel_outputs --out ../figures/paper1
+With --cold, the cold-start states of Sec. 5 are marked in (b) at their N = 64 values (open: max|grad B| settles by the
+top rung of the ladder; filled: its slope over the last two rungs is above 0.5).
+
+    python grow_path.py --kout ../kernel_outputs --cold ../data/coldstart_delta --out ../figures/paper1
 """
-import argparse, csv, os
+import argparse, csv, glob, json, os
 import numpy as np, matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt, matplotlib.ticker
 
-p = argparse.ArgumentParser(); p.add_argument("--kout", default="../kernel_outputs"); p.add_argument("--out", default="."); a = p.parse_args()
+p = argparse.ArgumentParser(); p.add_argument("--kout", default="../kernel_outputs"); p.add_argument("--out", default=".")
+p.add_argument("--cold", default=None, help="folder of cold_*_ladder.json: mark the cold-start states in (b), at their N = 64 values")
+a = p.parse_args()
 ink, ink2, grid_c = "#0b0b0b", "#52514e", "#e6e5e1"; col = {0: "#e34948", 1: "#2a78d6", 2: "#3f8f5f"}
 plt.rcParams.update({"font.size": 9, "mathtext.fontset": "cm", "axes.labelcolor": ink, "xtick.color": ink2, "ytick.color": ink2,
                      "axes.edgecolor": ink2, "axes.linewidth": 0.6})
@@ -41,6 +46,13 @@ for s, segs in paths.items():
         i = np.argmin(np.abs(E - ep)); assert abs(E[i] - ep) < 0.05, (s, ep, E[i])
         ax.plot(E[i], A[i], "o", color=col[s], ms=5, mec="white", mew=0.8, zorder=4); bx.plot(A[i], G[i], "o", color=col[s], ms=5, mec="white", mew=0.8, zorder=4)
         print(f"s={s} eps={E[i]:.2f}: dB/B = {A[i]:.3f}, |Bbar| = {1/np.sqrt(1 + A[i]**2):.3f}, maxgrad (growth grid) = {G[i]:.2f}")
+if a.cold:                                                           # cold starts (Sec. 5): open = max|grad B| settles by the top rung, filled = still growing
+    for f in sorted(glob.glob(os.path.join(a.cold, "cold_*_ladder.json"))):
+        r = json.load(open(f))["rows"]; b = r[0]["Bbar"]; steep = np.log(r[-1]["maxgrad"]/r[-2]["maxgrad"])/np.log(r[-1]["N"]/r[-2]["N"]) > 0.5
+        bx.plot(np.sqrt(1 - b*b)/b, r[0]["maxgrad"], "s", ms=3.6, mec=ink2, mew=0.7, mfc=ink2 if steep else "white", zorder=3)
+    for filled, lab in ((False, "cold start, smooth"), (True, "cold start, quasi-discontinuous")):
+        bx.plot([], [], "s", ms=3.6, mec=ink2, mew=0.7, mfc=ink2 if filled else "white", label=lab)
+    bx.legend(frameon=False, fontsize=7.5, loc="lower right", handletextpad=0.3)
 ax.set_xlabel(r"$\epsilon$"); ax.set_ylabel("$A$"); ax.set_xlim(0.3, 200); ax.set_ylim(0.08, 8)
 bx.set_xlabel("$A$"); bx.set_ylabel(r"$\max|\nabla\mathbf{B}|$"); bx.set_xlim(0.08, 8); bx.set_ylim(0.6, 50)
 for x, let in ((ax, "(a)"), (bx, "(b)")):
