@@ -5,7 +5,7 @@ cold_sheet.pdf  : at one rung, through the point of largest gradient: (a) deflec
                   and (b) |grad B| in the coordinate plane that best contains the sheet normal; (c) B and |B| along the
                   sheet normal (spectrally interpolated).  The normal is the direction of fastest variation of B there.
 
-    python cold_figures.py --dir ../data/coldstart_paper --tag s0_rms1_key7 --N 256 --out ../figures/paper1
+    python cold_figures.py --dir ../data/coldstart_paper --ladder-dir ../data/coldstart_delta --tag s0_rms1_key7 --N 256 --out ../figures/paper1
 """
 import argparse, json, os
 import numpy as np, matplotlib
@@ -15,9 +15,10 @@ from matplotlib.colors import LinearSegmentedColormap
 
 p = argparse.ArgumentParser()
 p.add_argument("--dir", required=True); p.add_argument("--tag", default="s0_rms1_key7"); p.add_argument("--N", type=int, default=None)
+p.add_argument("--ladder-dir", default=None, help="folder holding the ladder json, if not --dir (e.g. a longer ladder of the same case)")
 p.add_argument("--out", default="."); p.add_argument("--gfloor", type=float, default=5.0, help="lower limit of the log colour scale for |grad B|"); p.add_argument("--half", type=float, default=0.6, help="half-length of the line cut")
 a = p.parse_args(); os.makedirs(a.out, exist_ok=True)
-rows = json.load(open(os.path.join(a.dir, f"cold_{a.tag}_ladder.json")))["rows"]
+rows = json.load(open(os.path.join(a.ladder_dir or a.dir, f"cold_{a.tag}_ladder.json")))["rows"]
 Ns = np.array([r["N"] for r in rows]); N = a.N or int(Ns.max())
 
 ink, ink2, grid_c = "#0b0b0b", "#52514e", "#e6e5e1"; blue, red = "#2a78d6", "#e34948"
@@ -33,7 +34,7 @@ g = np.array([r["maxgrad"] for r in rows])
 ax.loglog(Ns, g, "o-", color=blue, lw=1.6, ms=5); ax.loglog(Ns, g[0]*Ns/Ns[0], color=ink2, lw=0.8, ls="--")
 ax.annotate(r"$\propto N$", (Ns[-2], g[0]*Ns[-2]/Ns[0]), textcoords="offset points", xytext=(-4, 6), ha="right", color=ink2)
 ax.set_ylabel(r"$\max|\nabla\mathbf{B}|$"); letter(ax, "(a)")
-ax.set_yticks([30, 40, 60, 100]); ax.set_yticklabels(["30", "40", "60", "100"]); ax.yaxis.set_minor_locator(matplotlib.ticker.NullLocator())
+tk = [t for t in (30, 40, 60, 100, 150, 200, 300) if t <= 1.25*max(r["maxgrad"] for r in rows)]; ax.set_yticks(tk); ax.set_yticklabels([str(t) for t in tk]); ax.yaxis.set_minor_locator(matplotlib.ticker.NullLocator())
 bx.loglog(Ns, [r["tail_max"] for r in rows], "o-", color=red, lw=1.6, ms=5, label="maximum")
 bx.loglog(Ns, [r["tail_rms"] for r in rows], "s--", color=blue, lw=1.6, ms=4.5, label="rms")
 bx.set_ylabel(r"$|q-\mathsf{T}q|$"); bx.legend(frameon=False, fontsize=8); letter(bx, "(b)")
