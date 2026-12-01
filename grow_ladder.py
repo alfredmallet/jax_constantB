@@ -3,20 +3,22 @@
 (a) max|grad B| and (b) max|q - Tq| against N, one curve per state: colour = step weight s, filled markers and solid
 lines for the first state of each s (smallest eps), open markers and dashed lines for a deeper state on the same path.
 
-    python grow_ladder.py --dir ../data/grown_delta --out ../figures/paper1
+    python grow_ladder.py --dir ../data/grown_delta --skip 1:48.05 --out ../figures/paper1
 """
 import argparse, glob, json, os
 import numpy as np, matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt, matplotlib.ticker
 
-p = argparse.ArgumentParser(); p.add_argument("--dir", required=True, nargs="+"); p.add_argument("--out", default="."); a = p.parse_args()
+p = argparse.ArgumentParser(); p.add_argument("--dir", required=True, nargs="+"); p.add_argument("--out", default=".")
+p.add_argument("--skip", nargs="*", default=[], help="states to leave out, as s:eps (e.g. 1:48.05)"); a = p.parse_args()
 ink, ink2, grid_c = "#0b0b0b", "#52514e", "#e6e5e1"; col = {0: "#e34948", 1: "#2a78d6", 2: "#3f8f5f"}
 plt.rcParams.update({"font.size": 9, "mathtext.fontset": "cm", "axes.labelcolor": ink, "xtick.color": ink2, "ytick.color": ink2,
                      "axes.edgecolor": ink2, "axes.linewidth": 0.6})
 runs = {}                                                            # (s, eps) -> rows; the longest ladder wins
 for f in sorted(sum([glob.glob(os.path.join(d, "polish_*_ladder.json")) for d in a.dir], [])):
     j = json.load(open(f)); c = (int(j["smooth"]), round(j["eps"], 2))
+    if f"{c[0]}:{c[1]:.2f}" in a.skip: continue
     if len(j["rows"]) > len(runs.get(c, [])): runs[c] = j["rows"]
 fig, (ax, bx) = plt.subplots(1, 2, figsize=(7.2, 3.0), constrained_layout=True); allN = set()
 for (s, eps), rows in sorted(runs.items()):

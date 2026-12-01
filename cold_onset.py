@@ -56,10 +56,10 @@ if a.ladder:
             ax.loglog(Ns, g, "-" + mark[kk], color=cols[r], mfc="white", mew=1.1, ms=5, lw=1.3, label=rf"$\delta B_{{\mathrm{{rms}}}}={r:.2f}$" if n_ == 0 else None)
             print(f"(c) rms {r:.2f} key {kk}: " + " ".join(f"{x:.1f}" for x in g))
     Ns = np.array(sorted(allN)); ax.loglog(Ns, gmax*Ns/Ns[-1], color=ink2, lw=0.8, ls="--")
-    ax.annotate(r"$\propto N$", (Ns[1], gmax*Ns[1]/Ns[-1]), textcoords="offset points", xytext=(-3, 6), ha="right", color=ink2)
+    ax.annotate(r"$\propto N$", (Ns[2], gmax*Ns[2]/Ns[-1]), textcoords="offset points", xytext=(-4, 8), ha="right", color=ink2)
     tk = [t for t in (1, 2, 5, 10, 20, 50, 100, 200, 500) if gmin*0.8 <= t <= gmax*1.2]
     ax.set_xticks(Ns); ax.set_xticklabels([str(n) for n in Ns]); ax.set_yticks(tk); ax.set_yticklabels([str(t) for t in tk])
     ax.xaxis.set_minor_locator(matplotlib.ticker.NullLocator()); ax.yaxis.set_minor_locator(matplotlib.ticker.NullLocator())
     ax.set_xlabel("$N$"); ax.set_ylabel(r"$\max|\nabla\mathbf{B}|$"); ax.set_title("(c)", loc="left", color=ink, fontsize=9.5)
-    ax.grid(True, color=grid_c, lw=0.6); ax.legend(frameon=False, fontsize=8, loc="center left", bbox_to_anchor=(0.02, 0.42), handlelength=1.6)
+    ax.grid(True, color=grid_c, lw=0.6); ax.legend(frameon=False, fontsize=8, loc="center right", bbox_to_anchor=(0.99, 0.30), handlelength=1.6)
 fig.savefig(os.path.join(a.out, "cold_onset.pdf")); fig.savefig(os.path.join(a.out, "cold_onset.png"), dpi=170); print("saved cold_onset in", a.out)
