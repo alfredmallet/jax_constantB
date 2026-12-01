@@ -17,7 +17,8 @@ import matplotlib.pyplot as plt, matplotlib.colors
 from skimage import measure
 
 p = argparse.ArgumentParser(); p.add_argument("--state", required=True); p.add_argument("--out", default=".")
-p.add_argument("--name", default="grow_state"); p.add_argument("--half", type=float, default=0.6, help="half-length of the line in (f)"); p.add_argument("--M", type=int, default=4096, help="points on the line in (d)"); a = p.parse_args()
+p.add_argument("--name", default="grow_state"); p.add_argument("--half", type=float, default=0.6, help="half-length of the line in (f)"); p.add_argument("--M", type=int, default=4096, help="points on the line in (d)")
+p.add_argument("--wide", action="store_true", help="two rows of three panels (slides, posters) instead of three rows of two"); a = p.parse_args()
 ink, ink2, grid_c, blue, red = "#0b0b0b", "#52514e", "#e6e5e1", "#2a78d6", "#e34948"
 plt.rcParams.update({"font.size": 9, "mathtext.fontset": "cm", "axes.labelcolor": ink, "xtick.color": ink2, "ytick.color": ink2,
                      "axes.edgecolor": ink2, "axes.linewidth": 0.6})
@@ -30,7 +31,8 @@ amp = np.sqrt(((B - Bbar[:, None, None, None])**2).sum(0))/nb
 print(f"N = {N}: |Bbar| = {nb:.4f}, dB_rms/|Bbar| = {np.sqrt((amp**2).mean()):.3f}, max theta = {theta.max():.2f} deg, "
       f"reversed volume = {100*(Bpar < 0).mean():.1f}%, max||B|-1| = {np.abs(mB - 1).max():.1e}, amp range {amp.min():.2f}-{amp.max():.2f}")
 
-fig = plt.figure(figsize=(7.2, 9.6), constrained_layout=True); gs = fig.add_gridspec(3, 2, height_ratios=[0.72, 1, 0.8])
+if a.wide: fig = plt.figure(figsize=(10.8, 6.6), constrained_layout=True); g_ = fig.add_gridspec(2, 3); gs = {(r, c): g_[(2*r + c)//3, (2*r + c) % 3] for r in range(3) for c in range(2)}
+else: fig = plt.figure(figsize=(7.2, 9.6), constrained_layout=True); gs = fig.add_gridspec(3, 2, height_ratios=[0.72, 1, 0.8])
 ax = fig.add_subplot(gs[0, 0]); th = np.linspace(0, 180, 91); pdf, _ = np.histogram(theta.ravel(), bins=th, density=True); tc = 0.5*(th[1:] + th[:-1])
 ax.semilogy(tc, pdf, color=blue, lw=1.6, label="state"); ax.semilogy(tc, np.sin(np.radians(tc))*np.pi/360, color=ink2, lw=0.8, ls="--", label="uniform on the sphere")
 ax.set_xlabel(r"$\theta$ (deg)"); ax.set_ylabel("PDF (per degree)"); ax.set_xlim(0, 180); ax.set_xticks([0, 45, 90, 135, 180]); ax.set_ylim(pdf[pdf > 0].min()*0.5, pdf.max()*2)
