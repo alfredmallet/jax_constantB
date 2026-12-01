@@ -6,7 +6,7 @@ constant-field-strength (|B| = 1), divergence-free magnetic fields.
 ## Figures of the paper
 
 "On smooth and discontinuous three-dimensional spherically polarized Alfvén waves" (A. Mallet).
-The input data (state files, ladder tables, growth tables) are in the Zenodo record cited in the paper; with that
+The input data (state files, ladder tables, growth tables) are in the Zenodo record https://doi.org/10.5281/zenodo.24731950; with that
 record unpacked at `Z`, from this folder:
 
     python helix_figure.py --out figs                    # closed-form tube example; also prints |B| and div B checks
