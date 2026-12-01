@@ -62,4 +62,5 @@ if a.ladder:
     ax.xaxis.set_minor_locator(matplotlib.ticker.NullLocator()); ax.yaxis.set_minor_locator(matplotlib.ticker.NullLocator())
     ax.set_xlabel("$N$"); ax.set_ylabel(r"$\max|\nabla\mathbf{B}|$"); ax.set_title("(c)", loc="left", color=ink, fontsize=9.5)
     ax.grid(True, color=grid_c, lw=0.6); ax.legend(frameon=False, fontsize=8, loc="center right", bbox_to_anchor=(0.99, 0.30), handlelength=1.6)
+os.makedirs(a.out, exist_ok=True)
 fig.savefig(os.path.join(a.out, "cold_onset.pdf")); fig.savefig(os.path.join(a.out, "cold_onset.png"), dpi=170); print("saved cold_onset in", a.out)

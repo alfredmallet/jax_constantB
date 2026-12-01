@@ -3,6 +3,23 @@
 JAX code for generating large-amplitude, three-dimensional,
 constant-field-strength (|B| = 1), divergence-free magnetic fields.
 
+## Figures of the paper
+
+"On smooth and discontinuous three-dimensional spherically polarized Alfvén waves" (A. Mallet).
+The input data (state files, ladder tables, growth tables) are in the Zenodo record cited in the paper; with that
+record unpacked at `Z`, from this folder:
+
+    python helix_figure.py --out figs                    # closed-form tube example; also prints |B| and div B checks
+    python cold_figures.py --dir Z/figure_data/coldstart_state --ladder-dir Z/figure_data/coldstart_ladders --tag s0_rms1_key7 --N 256 --out figs
+    python cold_onset.py   --dir Z/figure_data/coldstart_ladders --ladder 0.15 0.35 0.7 --out figs
+    python grow_path.py    --kout Z/figure_data/growth_tables --cold Z/figure_data/coldstart_ladders --out figs
+    python grow_ladder.py  --dir Z/figure_data/grown_ladders --out figs
+    python grow_state.py   --state Z/state_s2_eps125.57_N256.npz --out figs
+
+The plotting scripts need numpy, scipy and matplotlib (`grow_state.py` also scikit-image); they do not need JAX.
+The runs behind the data: `cold_ladder.py` (cold starts and their resolution ladders), `grow.py` (growth from small
+amplitude), `polish_ladder.py` (re-convergence of a grown state at higher resolution); Slurm scripts in `slurms/`.
+
 ## Layout
 
     constantB/            the package (import this)
